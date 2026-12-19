@@ -113,7 +113,7 @@ func ensureDawnBinaryBuilt(t *testing.T) string {
 func ensureFakeImageBuilt(t *testing.T) {
 	t.Helper()
 	fakeBuildOnce.Do(func() {
-		runCmd(t, filepath.Join(repoRoot(t), "tools", "fake-agent-server"), nil, "docker", "build", "-t", fakeImageTag, ".")
+		runCmd(t, filepath.Join(repoRoot(t), "agent-server", "integration", "testdata", "fake-agent-server"), nil, "docker", "build", "-t", fakeImageTag, ".")
 	})
 }
 
@@ -131,7 +131,7 @@ func ensureFakeAgentServerBinaryBuilt(t *testing.T) string {
 		if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 			t.Fatalf("create fake-agent-server output dir: %v", err)
 		}
-		runCmd(t, filepath.Join(repoRoot(t), "tools", "fake-agent-server"), map[string]string{
+		runCmd(t, filepath.Join(repoRoot(t), "agent-server", "integration", "testdata", "fake-agent-server"), map[string]string{
 			"CGO_ENABLED": "0",
 			"GOOS":        "linux",
 			"GOARCH":      runtime.GOARCH,
@@ -648,7 +648,7 @@ func matrixFilePath() string {
 	if raw := strings.TrimSpace(os.Getenv(envITMatrixFile)); raw != "" {
 		return raw
 	}
-	return filepath.Join(repoRootFromCaller(), "tools", "integration-matrix", "matrix.json")
+	return filepath.Join(repoRootFromCaller(), "agent-server", "integration", "testdata", "matrix.json")
 }
 
 func versionsForAgent(agent string) []string {

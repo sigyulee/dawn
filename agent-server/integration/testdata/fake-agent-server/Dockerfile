@@ -5,7 +5,6 @@ ARG TARGETARCH
 
 WORKDIR /src
 
-COPY go.mod ./
 COPY main.go ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -buildvcs=false -trimpath -o /out/fake-agent-server ./main.go
 

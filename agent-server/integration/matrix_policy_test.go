@@ -160,7 +160,7 @@ func matrixFilePath() string {
 	if override != "" {
 		return override
 	}
-	return filepath.Join(repositoryRootFromCaller(), "tools", "integration-matrix", "matrix.json")
+	return filepath.Join(repositoryRootFromCaller(), "agent-server", "integration", "testdata", "matrix.json")
 }
 
 func repositoryRootFromCaller() string {

@@ -5,5 +5,4 @@ use (
 	./cli
 	./runner/runner-core
 	./runner/runner-local
-	./tools/fake-agent-server
 )

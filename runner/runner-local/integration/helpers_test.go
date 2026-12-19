@@ -48,7 +48,7 @@ func ensureIntegrationEnv(t *testing.T) {
 func ensureFakeImageBuilt(t *testing.T) {
 	t.Helper()
 	fakeBuildOnce.Do(func() {
-		runCmd(t, filepath.Join(repoRoot(t), "tools", "fake-agent-server"), "docker", "build", "--platform", selectedDockerDaemonPlatform(t), "-t", fakeImageTag, ".")
+		runCmd(t, filepath.Join(repoRoot(t), "agent-server", "integration", "testdata", "fake-agent-server"), "docker", "build", "--platform", selectedDockerDaemonPlatform(t), "-t", fakeImageTag, ".")
 	})
 }
 
@@ -66,7 +66,7 @@ func ensureFakeAgentServerBinaryBuilt(t *testing.T) string {
 		if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 			t.Fatalf("create fake-agent-server output dir: %v", err)
 		}
-		runCmdWithEnv(t, filepath.Join(repoRoot(t), "tools", "fake-agent-server"), map[string]string{
+		runCmdWithEnv(t, filepath.Join(repoRoot(t), "agent-server", "integration", "testdata", "fake-agent-server"), map[string]string{
 			"CGO_ENABLED": "0",
 			"GOOS":        "linux",
 			"GOARCH":      runtime.GOARCH,
@@ -262,7 +262,7 @@ func createSecretsFile(t *testing.T, openAIKey, anthropicKey string) string {
 
 func loadMatrixCases(t *testing.T) []agentMatrixCase {
 	t.Helper()
-	matrixPath := filepath.Join(repoRoot(t), "tools", "integration-matrix", "matrix.json")
+	matrixPath := filepath.Join(repoRoot(t), "agent-server", "integration", "testdata", "matrix.json")
 	body, err := os.ReadFile(matrixPath)
 	if err != nil {
 		t.Fatalf("read matrix file: %v", err)
