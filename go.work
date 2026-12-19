@@ -1,0 +1,9 @@
+go 1.25.0
+
+use (
+	./agent-server
+	./cli
+	./runner/runner-core
+	./runner/runner-local
+	./tools/fake-agent-server
+)
