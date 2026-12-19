@@ -65,10 +65,10 @@ func (a *App) runRun(ctx context.Context, args []string) error {
 	fs := newFlagSet("run", a.stderr)
 
 	var suitePaths suiteFlag
-	fs.Var(&suitePaths, "suite", "suite path or remote spec; repeatable")
+	fs.Var(&suitePaths, "suite", "local suite path (repeatable)")
 	selectionPath := singleValueFlag{name: "selection"}
 	selectionSet := singleValueFlag{name: "set"}
-	fs.Var(&selectionPath, "selection", "selection pack path; pair with --set (use repeated --suite selection::... for multiple)")
+	fs.Var(&selectionPath, "selection", "local selection pack path, used with --set")
 	fs.Var(&selectionSet, "set", "selection set name; pair with --selection")
 	agentConfigPath := fs.String("agent-config", "", "agent config directory path")
 	evalPath := fs.String("eval", "", "eval config file path")
@@ -199,7 +199,6 @@ func (a *App) runRun(ctx context.Context, args []string) error {
 
 	prepared, err := a.prepareRunBundle(ctx, runBundleInput{
 		SuitePath:        resolvedSuite.LocalPath,
-		SuiteGit:         resolvedSuite.SuiteGit,
 		PreparedSuites:   resolvedSuite.PreparedSuites,
 		AgentConfigPath:  *agentConfigPath,
 		EvalPath:         *evalPath,

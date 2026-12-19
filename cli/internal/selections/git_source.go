@@ -28,6 +28,24 @@ type gitBlobWrite struct {
 	mode           os.FileMode
 }
 
+// A pack can be nested in a local checkout. The repository URL in its
+// manifest identifies the source only. Read objects from disk, never a remote.
+func resolveSourceSuites(ctx context.Context, input MaterializeInput, selection Selection) (map[string]sourceSuite, func(), error) {
+	root := input.RepositoryRoot
+	if root == "" {
+		top, err := gitOutput(ctx, filepath.Dir(selection.ResolvedPath), "rev-parse", "--show-toplevel")
+		if err != nil {
+			return nil, nil, &MaterializationError{Code: ErrRepositoryMismatch, Path: selection.ResolvedPath, Detail: "place the selection pack inside its local Git checkout", Err: err}
+		}
+		root = strings.TrimSuffix(top, "\n")
+	}
+	return exportPinnedRepository(ctx, root, selection)
+}
+
+func repositoryURL(repository string) string {
+	return "https://github.com/" + repository
+}
+
 func exportPinnedRepository(ctx context.Context, root string, selection Selection) (map[string]sourceSuite, func(), error) {
 	resolvedRoot, err := filepath.Abs(root)
 	if err != nil {
@@ -162,7 +180,7 @@ func gitOutputBytes(ctx context.Context, root string, args ...string) ([]byte, e
 }
 
 func gitEnvironment() []string {
-	return append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_NO_REPLACE_OBJECTS=1", "GIT_TERMINAL_PROMPT=0")
+	return append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_NO_REPLACE_OBJECTS=1", "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=")
 }
 
 func remoteMatchesRepository(remote, repository string) bool {

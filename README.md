@@ -24,7 +24,9 @@ The build compiles the agent server for Linux on amd64 and arm64, packages the b
 
 ## Run
 
-Start Docker and configure the credentials for the agent you intend to use. Run `./bin/dawn start` to choose your own suite and settings. This distribution includes the runtime and configuration examples. Supply evaluation content separately.
+Start Docker and configure the credentials for the agent you intend to use. Run `./bin/dawn start` to select a local suite directory and configure the run. Supply evaluation content separately.
+
+The `--suite` option accepts a local directory. For a selection pack, put the JSON or ZIP file inside a local checkout of the repository it describes. The declared commit and files must already exist there. Dawn reads the Git objects from disk and checks the source identity against the local origin metadata. Agent providers and Docker can still require network access.
 
 To start with an empty suite, set a destination outside the source directory.
 
@@ -33,11 +35,11 @@ To start with an empty suite, set a destination outside the source directory.
 ./bin/dawn init case --suite ../my-suite --case first
 ```
 
-Replace the generated placeholders with your own inputs and checks before starting a run. Keep credentials, input files, logs, and results outside the source distribution. Local builds can be updated by rebuilding from source.
+Replace the generated placeholders with your own inputs and checks before starting a run. Keep credentials, input files, logs, and results outside the source distribution. To update Dawn, rebuild from source.
 
 ## Verify
 
-Use Node.js 24 for the JavaScript tests. The standard checks use temporary directories and local test servers. They do not require a model account.
+Use Git for local checkout tests and Node.js 24 for the JavaScript tests. The standard checks use temporary directories and local test servers. They do not require a model account.
 
 ```sh
 bash scripts/check.sh

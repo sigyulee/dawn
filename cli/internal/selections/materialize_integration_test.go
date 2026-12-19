@@ -2,11 +2,8 @@ package selections
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -71,40 +68,47 @@ func TestCompilerRejectsMaterializedSelectionChangedAfterLock(t *testing.T) {
 	}
 }
 
-func TestMaterializeDefaultRemotePathReusesSharedPinnedObjectCache(t *testing.T) {
-	// Given
+func TestSelectionReadsPinnedObjectsFromLocalCheckout(t *testing.T) {
 	fixture := createPinnedSelectionFixture(t, pinnedFixtureOptions{})
-	repositoryURL := "https://github.com/example/synthetic"
-	keyBytes := sha256.Sum256([]byte(repositoryURL + "@" + fixture.commit + "\nrepository-objects"))
-	cacheDir := filepath.Join(fixture.cacheRoot, ".remote-repositories", hex.EncodeToString(keyBytes[:]))
-	gitDir := filepath.Join(cacheDir, "repository.git")
-	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	runSelectionGit(t, filepath.Dir(cacheDir), "clone", "--quiet", "--bare", fixture.repositoryRoot, gitDir)
-	runSelectionGit(t, gitDir, "remote", "set-url", "origin", repositoryURL)
-	metadata := fmt.Sprintf(`{"schema_version":1,"repo_url":%q,"resolved_commit":%q,"fetched_at":"2024-01-02T00:00:00Z"}`+"\n", repositoryURL, fixture.commit)
-	writeSelectionFixtureFile(t, filepath.Join(cacheDir, "metadata.json"), metadata, 0o600)
-
-	// When
-	materialized, err := Materialize(context.Background(), MaterializeInput{Source: "selection::" + fixture.packPath + "#small", CacheRoot: fixture.cacheRoot})
-
-	// Then
+	body, err := os.ReadFile(fixture.packPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(materialized.Suites) != 2 || len(materialized.Lock.Cases) != 2 {
-		t.Fatalf("default remote path did not use pinned object cache: %#v", materialized)
-	}
-	if _, err := os.Stat(filepath.Join(gitDir, "suite-one", "suite.toml")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("shared object cache contains an unnecessary checkout: %v", err)
-	}
-	reused, err := Materialize(context.Background(), MaterializeInput{Source: "selection::" + fixture.packPath + "#small", CacheRoot: fixture.cacheRoot})
+	pack := filepath.Join(fixture.repositoryRoot, "inputs", "selection.json")
+	writeSelectionFixtureFile(t, pack, string(body), 0600)
+	input := MaterializeInput{Source: "selection::" + pack + "#small", CacheRoot: fixture.cacheRoot}
+	cold, err := Materialize(context.Background(), input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reused.CacheHit || reused.Lock.SelectedContentSHA256 != materialized.Lock.SelectedContentSHA256 {
-		t.Fatal("warm selection cache was not revalidated from the shared pinned object authority")
+	warm, err := Materialize(context.Background(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cold.Suites) != 2 || len(cold.Lock.Cases) != 2 || !warm.CacheHit || cold.Lock.SelectedContentSHA256 != warm.Lock.SelectedContentSHA256 {
+		t.Fatal("local selection changed across cache reads")
+	}
+}
+
+func TestSelectionWithoutLocalCheckoutFails(t *testing.T) {
+	fixture := createPinnedSelectionFixture(t, pinnedFixtureOptions{})
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(filepath.Dir(fixture.packPath)))
+	_, err := Materialize(context.Background(), MaterializeInput{Source: "selection::" + fixture.packPath + "#small", CacheRoot: fixture.cacheRoot})
+	var materializationErr *MaterializationError
+	if !errors.As(err, &materializationErr) || materializationErr.Code != ErrRepositoryMismatch {
+		t.Fatalf("missing checkout: %v", err)
+	}
+}
+
+func TestSelectionDisablesGitTransport(t *testing.T) {
+	env := strings.Join(gitEnvironment(), "\n") + "\n"
+	for _, want := range []string{"GIT_NO_LAZY_FETCH=1\n", "GIT_ALLOW_PROTOCOL=\n"} {
+		if !strings.Contains(env, want) {
+			t.Fatalf("missing setting %q", want)
+		}
+	}
+	if _, err := NormalizeSource("selection::https://example.invalid/select.json#demo"); err == nil {
+		t.Fatal("URL used as a local selection pack")
 	}
 }
 

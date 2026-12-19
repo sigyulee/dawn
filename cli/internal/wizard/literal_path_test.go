@@ -53,19 +53,19 @@ func Test_LocalFilesystemInput_preserves_ordinary_home_and_relative_paths_during
 	}
 }
 
-func Test_RemoteAndNonPathInputs_keep_existing_outer_whitespace_normalization(t *testing.T) {
+func Test_SelectionAndNonPathInputs_keep_existing_outer_whitespace_normalization(t *testing.T) {
 	// Given
 	m := newModel(context.Background(), Config{Defaults: Draft{
 		Basics: Basics{
 			Name: "  run name  ", AuthMode: CodexToken, AuthValue: "  synthetic-secret  ",
-			Suites: []string{"  https://example.invalid/suite  "}, Concurrency: 1,
+			Suites: []string{"  selection::fixture.json#sample  "}, Concurrency: 1,
 		},
 		Model: "  gpt-5.4  ", Effort: "  xhigh  ", Samples: 1, TimeoutSeconds: 1,
 	}})
 
 	// When
 	if !m.parseBasics() {
-		t.Fatal("valid remote fixture did not parse")
+		t.Fatal("valid selection fixture did not parse")
 	}
 	m.draft, m.errors = parseRuntime(m.values(), m.draft)
 
@@ -73,8 +73,8 @@ func Test_RemoteAndNonPathInputs_keep_existing_outer_whitespace_normalization(t 
 	if m.draft.Name != "run name" || m.draft.AuthValue != "synthetic-secret" {
 		t.Fatalf("non-path inputs stopped trimming: name=%q auth=%q", m.draft.Name, m.draft.AuthValue)
 	}
-	if got := m.draft.Suites[0]; got != "https://example.invalid/suite" {
-		t.Fatalf("remote selector stopped trimming: got=%q", got)
+	if got := m.draft.Suites[0]; got != "selection::fixture.json#sample" {
+		t.Fatalf("selection source stopped trimming: got=%q", got)
 	}
 	if m.draft.Model != "gpt-5.4" || m.draft.Effort != "xhigh" {
 		t.Fatalf("runtime inputs stopped trimming: model=%q effort=%q", m.draft.Model, m.draft.Effort)

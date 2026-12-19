@@ -40,7 +40,7 @@ func TestRunSelectionShorthandUsesLiteralPackPathAndPluralPreparedInput(t *testi
 		if in.PreparedSuites == nil || len(in.PreparedSuites.Selections) != 1 {
 			t.Fatalf("compiled prepared suites = %#v", in.PreparedSuites)
 		}
-		return validRemoteSuiteRunBundle(t), nil
+		return fixtureRunBundle(t), nil
 	}
 	var output bytes.Buffer
 	err := New(&output, &output).Run(context.Background(), []string{

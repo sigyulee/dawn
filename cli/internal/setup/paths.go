@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"dawn.local/dawn/cli/internal/remotesuite"
 	"dawn.local/dawn/cli/internal/selections"
 	"dawn.local/dawn/cli/internal/wizard"
 )
@@ -61,9 +60,8 @@ func (s *Session) normalizeBasics(basics wizard.Basics) (wizard.Basics, error) {
 			normalized.Suites = append(normalized.Suites, value)
 			continue
 		}
-		if remotesuite.IsRemoteSuite(protocolSource) {
-			normalized.Suites = append(normalized.Suites, protocolSource)
-			continue
+		if selections.IsURL(protocolSource) {
+			return basics, fmt.Errorf("suite requires a local path")
 		}
 		value, err := expandPath(source)
 		if err != nil {

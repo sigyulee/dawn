@@ -8,6 +8,16 @@ type SourcePathContext struct {
 	ResolvedPath string `json:"resolved_path"`
 }
 
+// IsURL distinguishes repository URLs from local paths and selection packs.
+func IsURL(raw string) bool {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	if strings.HasPrefix(value, "git::") || strings.HasPrefix(value, "git@") {
+		return true
+	}
+	scheme, _, found := strings.Cut(value, "://")
+	return found && !strings.ContainsAny(scheme, "/\\")
+}
+
 // IsSelectionSource reports whether raw uses the selection::<path>#<set> syntax.
 func IsSelectionSource(raw string) bool {
 	return strings.HasPrefix(strings.TrimSpace(raw), sourcePrefix)

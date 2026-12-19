@@ -57,7 +57,7 @@ func TestStartWaitsForPreparation(t *testing.T) {
 
 func TestPreparationFailureCanRetry(t *testing.T) {
 	// Given
-	m := newModel(context.Background(), Config{Defaults: Draft{Basics: Basics{Name: "run", AuthMode: CodexToken, Suites: []string{"https://example.com/suite"}, Concurrency: 1}}})
+	m := newModel(context.Background(), Config{Defaults: Draft{Basics: Basics{Name: "run", AuthMode: CodexToken, Suites: []string{t.TempDir()}, Concurrency: 1}}})
 	m, check := m.beginPreparation()
 	next, command := m.Update(check())
 	m = requireModel(t, next)

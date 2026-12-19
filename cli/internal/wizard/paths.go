@@ -85,7 +85,7 @@ func checkLocalPaths(ctx context.Context, id int, intent pathCheckIntent, basics
 		checkRequiredFile(ctx, "credential", basics.AuthValue, exactPaths["credential"], result.errors)
 	}
 	for _, suite := range suitePaths {
-		if isRemoteSource(suite.path) {
+		if isSelectionPath(suite.path) {
 			continue
 		}
 		checkRequiredDirectory(ctx, suite.field, suite.path, suite.exact, "모음 경로", result.errors)
@@ -295,9 +295,9 @@ func resolvePath(value string, exact bool) (string, error) {
 	return filepath.Abs(path)
 }
 
-func isRemoteSource(source string) bool {
+func isSelectionPath(source string) bool {
 	trimmed := strings.TrimSpace(source)
-	return strings.HasPrefix(trimmed, "https://") || strings.HasPrefix(trimmed, "git::https://") || strings.HasPrefix(trimmed, "selection::")
+	return strings.HasPrefix(trimmed, "selection::")
 }
 
 func slicesIndex(values []string, value string) int {

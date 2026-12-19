@@ -1,13 +1,11 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"maps"
 	"strings"
 
 	"dawn.local/dawn/cli/internal/compiler"
-	"dawn.local/dawn/cli/internal/remotesuite"
 	"dawn.local/dawn/runner/runner-core/agentdef"
 	"dawn.local/dawn/runner/runner-core/platform"
 	"dawn.local/dawn/runner/runner-core/runbundle"
@@ -16,7 +14,6 @@ import (
 
 type runBundleInput struct {
 	SuitePath        string
-	SuiteGit         *runbundle.SuiteGitRef
 	PreparedSuites   *compiler.PreparedSuites
 	AgentConfigPath  string
 	EvalPath         string
@@ -55,17 +52,6 @@ func (a *App) compileRunBundle(in runBundleInput) (runbundle.Bundle, error) {
 	if err != nil {
 		compileProgress.Finish(false)
 		return runbundle.Bundle{}, err
-	}
-	if in.SuiteGit != nil {
-		bundle.Source.SuiteGit = &runbundle.SuiteGitRef{
-			RepoURL:        in.SuiteGit.RepoURL,
-			ResolvedCommit: in.SuiteGit.ResolvedCommit,
-			Subdir:         in.SuiteGit.Subdir,
-		}
-		if err := runbundle.Validate(bundle); err != nil {
-			compileProgress.Finish(false)
-			return runbundle.Bundle{}, fmt.Errorf("compile bundle: bundle validation failed after applying remote suite metadata: %w", err)
-		}
 	}
 	compileProgress.Finish(true)
 	return bundle, nil
@@ -121,32 +107,7 @@ func applyCodexRunControls(bundle runbundle.Bundle, in runBundleInput) (runbundl
 
 type resolvedSuiteInput struct {
 	LocalPath      string
-	SuiteGit       *runbundle.SuiteGitRef
 	PreparedSuites *compiler.PreparedSuites
-}
-
-func (a *App) resolveSuiteInput(ctx context.Context, suitePath string) (resolvedSuiteInput, error) {
-	return a.resolveSuiteWithCache(ctx, remotesuite.ResolveInput{Suite: suitePath})
-}
-
-func (a *App) resolveSuiteWithCache(ctx context.Context, in remotesuite.ResolveInput) (resolvedSuiteInput, error) {
-	suitePath := in.Suite
-	trimmedSuite := strings.TrimSpace(suitePath)
-	if !remotesuite.IsRemoteSuite(trimmedSuite) {
-		return resolvedSuiteInput{LocalPath: suitePath}, nil
-	}
-
-	result, err := resolveRemoteSuite(ctx, remotesuite.ResolveInput{
-		Suite:     trimmedSuite,
-		CacheRoot: in.CacheRoot,
-	})
-	if err != nil {
-		return resolvedSuiteInput{}, err
-	}
-	return resolvedSuiteInput{
-		LocalPath: result.LocalPath,
-		SuiteGit:  result.SuiteGit,
-	}, nil
 }
 
 func (a *App) loadSavedResumeBundle(runDir string, nonInteractive bool) (runbundle.Bundle, error) {

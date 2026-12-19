@@ -136,6 +136,9 @@ func parseManifest(data []byte) (Manifest, error) {
 }
 
 func resolveSourcePath(rawPath string) (string, error) {
+	if IsURL(rawPath) {
+		return "", pathValidationError(ErrInvalidSource, "", "", "a selection pack must be a local file")
+	}
 	if strings.TrimSpace(rawPath) == "" || strings.ContainsRune(rawPath, '\x00') {
 		return "", pathValidationError(ErrInvalidSource, rawPath, "", "source path is empty or contains NUL")
 	}

@@ -17,7 +17,7 @@ func TestStorageInspectionDrivesConfirmationBeforePreparation(t *testing.T) {
 	missing := filepath.Join(root, "backend-resolved-runs")
 	called := false
 	m := newModel(context.Background(), Config{
-		Defaults: Draft{Basics: Basics{Name: "run", AuthMode: CodexToken, AuthValue: "fixture", Suites: []string{"https://example.com/suite"}, Concurrency: 1, OutputRoot: "raw-runs"}},
+		Defaults: Draft{Basics: Basics{Name: "run", AuthMode: CodexToken, AuthValue: "fixture", Suites: []string{t.TempDir()}, Concurrency: 1, OutputRoot: "raw-runs"}},
 		InspectStorage: func(basics Basics) (StorageInspection, error) {
 			if basics.OutputRoot != "raw-runs" {
 				t.Fatalf("inspection received output %q", basics.OutputRoot)
@@ -87,7 +87,7 @@ func TestSelectionPackPickerInspectsMetadataAndChoosesNamedSet(t *testing.T) {
 func TestDockerContextPickerLoadsOnlyOnExplicitOpen(t *testing.T) {
 	loads := 0
 	m := newModel(context.Background(), Config{
-		Defaults: Draft{Basics: Basics{Name: "run", AuthMode: CodexToken, Suites: []string{"https://example.com/suite"}, Concurrency: 1}},
+		Defaults: Draft{Basics: Basics{Name: "run", AuthMode: CodexToken, Suites: []string{t.TempDir()}, Concurrency: 1}},
 		ListDockerContexts: func(context.Context) ([]string, error) {
 			loads++
 			return []string{"desktop-linux", "remote-arm"}, nil

@@ -14,7 +14,6 @@ import (
 	"dawn.local/dawn/cli/internal/compiler"
 	"dawn.local/dawn/cli/internal/missioncontrol"
 	"dawn.local/dawn/cli/internal/plaincontrol"
-	"dawn.local/dawn/cli/internal/remotesuite"
 
 	"dawn.local/dawn/runner/runner-core/agentdef"
 	"dawn.local/dawn/runner/runner-core/domain"
@@ -267,41 +266,23 @@ func TestRunPassesDirectPathsToCompile(t *testing.T) {
 	}
 }
 
-func TestRunResolvesRemoteSuiteBeforeCompile(t *testing.T) {
+func TestRunKeepsLocalSuitePathThroughCompile(t *testing.T) {
 	origCompile := compileBundle
-	origResolveRemoteSuite := resolveRemoteSuite
 	origNewExecutor := newLocalExecutor
 	origNewService := newLocalRunnerService
 	origLaunchMissionControl := launchMissionControl
 	defer func() {
 		compileBundle = origCompile
-		resolveRemoteSuite = origResolveRemoteSuite
 		newLocalExecutor = origNewExecutor
 		newLocalRunnerService = origNewService
 		launchMissionControl = origLaunchMissionControl
 	}()
 
-	resolveRemoteSuite = func(_ context.Context, in remotesuite.ResolveInput) (remotesuite.Result, error) {
-		if in.Suite != "git::https://github.com/example/suites.git//suites/remote" {
-			t.Fatalf("Suite = %q", in.Suite)
-		}
-		if in.Refresh {
-			t.Fatalf("expected run path to avoid forced refresh")
-		}
-		return remotesuite.Result{
-			LocalPath: "/tmp/remote-suite-cache/suite",
-			SuiteGit: &runbundle.SuiteGitRef{
-				RepoURL:        "https://github.com/example/suites",
-				ResolvedCommit: "0123456789abcdef0123456789abcdef01234567",
-				Subdir:         "suites/remote",
-			},
-		}, nil
-	}
-
+	suite := t.TempDir()
 	var gotCompileInput compiler.CompileInput
 	compileBundle = func(in compiler.CompileInput) (runbundle.Bundle, error) {
 		gotCompileInput = in
-		return validRemoteSuiteRunBundle(t), nil
+		return fixtureRunBundle(t), nil
 	}
 	newLocalExecutor = func(_ localexecutor.Config) (engine.Executor, error) {
 		return fakeExecutor{}, nil
@@ -320,7 +301,7 @@ func TestRunResolvesRemoteSuiteBeforeCompile(t *testing.T) {
 	var stderr bytes.Buffer
 	a := New(&stdout, &stderr)
 	err := a.runRun(context.Background(), []string{
-		"--suite", "git::https://github.com/example/suites.git//suites/remote",
+		"--suite", suite,
 		"--agent-config", "agent-config",
 		"--eval", "eval",
 		"--agent-server-binary", "agent-server",
@@ -328,14 +309,11 @@ func TestRunResolvesRemoteSuiteBeforeCompile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("runRun returned error: %v", err)
 	}
-	if gotCompileInput.SuitePath != "/tmp/remote-suite-cache/suite" {
+	if gotCompileInput.SuitePath != suite {
 		t.Fatalf("SuitePath = %q", gotCompileInput.SuitePath)
 	}
-	if svc.submitInput.Bundle.Source.SuiteGit == nil {
-		t.Fatal("expected remote suite metadata in submitted bundle")
-	}
-	if svc.submitInput.Bundle.Source.SuiteGit.ResolvedCommit != "0123456789abcdef0123456789abcdef01234567" {
-		t.Fatalf("ResolvedCommit = %q", svc.submitInput.Bundle.Source.SuiteGit.ResolvedCommit)
+	if svc.submitInput.Bundle.Source.SuiteGit != nil {
+		t.Fatal("local suite unexpectedly acquired Git metadata")
 	}
 }
 
@@ -1217,18 +1195,31 @@ func TestRunOverrideResumeWithoutMismatchDoesNotPrintWarning(t *testing.T) {
 	}
 }
 
-func TestRunRejectsMalformedGitSuiteSpecifier(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	a := New(&stdout, &stderr)
+func TestRunRejectsNonLocalSuites(t *testing.T) {
+	for _, path := range []string{"https://example.invalid/suite", "git::https://example.invalid/source//suite", "ssh://example.invalid/repo", "git@example.invalid:owner/repo"} {
+		var out bytes.Buffer
+		err := New(&out, &out).runRun(context.Background(), []string{"--suite", path, "--agent-config", "fixture", "--eval", "fixture"})
+		if err == nil || !strings.Contains(err.Error(), "requires a local path") {
+			t.Fatalf("nonlocal source %q: %v", path, err)
+		}
+	}
+}
 
-	err := a.runRun(context.Background(), []string{
-		"--suite", "git::https://github.com/example/suites.git",
-		"--agent-config", "agent-config",
-		"--eval", "eval",
-	})
-	if err == nil || !strings.Contains(err.Error(), "git remote suites must use") {
-		t.Fatalf("expected malformed git suite validation error, got %v", err)
+func TestLocalCommandsAndHelp(t *testing.T) {
+	var out bytes.Buffer
+	a := New(&out, &out)
+	for _, args := range [][]string{{"suite", "pull"}, {"update"}} {
+		if err := a.Run(context.Background(), args); err == nil || !strings.Contains(err.Error(), "unknown command") {
+			t.Fatalf("unexpected command %q: %v", args, err)
+		}
+	}
+	if err := a.Run(context.Background(), []string{"--help"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, obsolete := range []string{"dawn suite pull", "dawn update", "path-or-remote"} {
+		if strings.Contains(out.String(), obsolete) {
+			t.Fatalf("obsolete help entry: %s", obsolete)
+		}
 	}
 }
 
@@ -1875,7 +1866,7 @@ func TestRunPassesExitOnCompleteToMissionControl(t *testing.T) {
 	}
 }
 
-func validRemoteSuiteRunBundle(t *testing.T) runbundle.Bundle {
+func fixtureRunBundle(t *testing.T) runbundle.Bundle {
 	t.Helper()
 	bundle := runbundle.Bundle{
 		SchemaVersion: runbundle.SchemaVersionV1,
@@ -1902,7 +1893,7 @@ func validRemoteSuiteRunBundle(t *testing.T) runbundle.Bundle {
 							PrepareHook: agentdef.HookRef{Path: "hooks/run-prepare.sh"},
 						},
 					},
-					Package: remoteSuiteTestAgentPackage(t),
+					Package: fixtureAgentPackage(t),
 				},
 				Config: agentdef.ConfigSpec{
 					Name:  "fixture-agent-default",
@@ -1931,7 +1922,7 @@ func validRemoteSuiteRunBundle(t *testing.T) runbundle.Bundle {
 	return bundle
 }
 
-func remoteSuiteTestAgentPackage(t *testing.T) testassets.Descriptor {
+func fixtureAgentPackage(t *testing.T) testassets.Descriptor {
 	t.Helper()
 	root := t.TempDir()
 	hookPath := filepath.Join(root, "hooks", "run-prepare.sh")

@@ -10,7 +10,6 @@ import (
 
 	"dawn.local/dawn/cli/internal/compiler"
 	"dawn.local/dawn/cli/internal/missioncontrol"
-	"dawn.local/dawn/cli/internal/remotesuite"
 	"dawn.local/dawn/runner/runner-core/domain"
 	"dawn.local/dawn/runner/runner-core/engine"
 	"dawn.local/dawn/runner/runner-core/runbundle"
@@ -123,31 +122,27 @@ func TestRunRejectsPruningDifferentDockerContext(t *testing.T) {
 	}
 }
 
-func TestRunSelectedCacheReachesRemoteResolverAndEmbeddedProvider(t *testing.T) {
+func TestRunSelectedCacheReachesEmbeddedProvider(t *testing.T) {
 	captured := captureRunEngine(t)
-	oldCompile, oldRemote, oldProvider := compileBundle, resolveRemoteSuite, newCachedAgentServerProvider
+	oldCompile, oldProvider := compileBundle, newCachedAgentServerProvider
 	t.Cleanup(func() {
-		compileBundle, resolveRemoteSuite, newCachedAgentServerProvider = oldCompile, oldRemote, oldProvider
+		compileBundle, newCachedAgentServerProvider = oldCompile, oldProvider
 	})
 	root := t.TempDir()
 	provider := &stubAgentServerBinaryProvider{}
-	var remoteCache, providerCache string
-	resolveRemoteSuite = func(_ context.Context, in remotesuite.ResolveInput) (remotesuite.Result, error) {
-		remoteCache = in.CacheRoot
-		return remotesuite.Result{LocalPath: "/fixture/remote", SuiteGit: &runbundle.SuiteGitRef{RepoURL: "https://github.com/example/suites", ResolvedCommit: "0123456789abcdef0123456789abcdef01234567", Subdir: "suite"}}, nil
-	}
+	var providerCache string
 	newCachedAgentServerProvider = func(path string) (localexecutor.AgentServerBinaryProvider, error) {
 		providerCache = path
 		return provider, nil
 	}
-	compileBundle = func(in compiler.CompileInput) (runbundle.Bundle, error) { return validRemoteSuiteRunBundle(t), nil }
+	compileBundle = func(in compiler.CompileInput) (runbundle.Bundle, error) { return fixtureRunBundle(t), nil }
 	var out bytes.Buffer
-	err := New(&out, &out).Run(context.Background(), []string{"run", "--suite", "git::https://github.com/example/suites.git//suite", "--agent-config", "fixture", "--eval", "fixture", "--cache-dir", root})
+	err := New(&out, &out).Run(context.Background(), []string{"run", "--suite", t.TempDir(), "--agent-config", "fixture", "--eval", "fixture", "--cache-dir", root})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if remoteCache != root || providerCache != root || captured.executor.AgentServerBinaryProvider != provider {
-		t.Fatal("cache selection did not reach resolver and provider")
+	if providerCache != root || captured.executor.AgentServerBinaryProvider != provider {
+		t.Fatal("cache selection did not reach embedded provider")
 	}
 }
 

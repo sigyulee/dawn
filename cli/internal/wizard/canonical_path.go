@@ -31,7 +31,7 @@ func (m model) isLiteralFilesystemInput(id, value string) bool {
 	if !ok || !isFilesystemPickerMode(mode) {
 		return false
 	}
-	return !strings.HasPrefix(id, "suite") || !isRemoteSource(value)
+	return !strings.HasPrefix(id, "suite") || !isSelectionPath(value)
 }
 
 func isFilesystemPickerMode(mode pickerMode) bool {
@@ -45,7 +45,7 @@ func (m model) inputValue(id string) string {
 
 func (m model) parsedInputValue(id string) string {
 	value, exact := m.effectiveInputValue(id)
-	if strings.HasPrefix(id, "suite") && isRemoteSource(value) {
+	if strings.HasPrefix(id, "suite") && isSelectionPath(value) {
 		return strings.TrimSpace(value)
 	}
 	if exact {

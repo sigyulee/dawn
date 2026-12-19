@@ -21,7 +21,7 @@ import (
 )
 
 func TestCleanCustomBindPreflightRequiresObservedEmptyInventory(t *testing.T) {
-	bundle := validRemoteSuiteRunBundle(t)
+	bundle := fixtureRunBundle(t)
 	bundle.ResolvedSnapshot.Agent.Config.Input["execution_profile"] = "clean"
 	bundle.ResolvedSnapshot.Agent.Config.Input["codex_version"] = "0.154.0"
 
@@ -99,7 +99,7 @@ func TestExecuteLocalRunWritesSafeCurrentRunMetadataBeforeStart(t *testing.T) {
 	launchMissionControl = func(_ context.Context, cfg missioncontrol.Config) (missioncontrol.Outcome, error) {
 		return missioncontrol.Outcome{FinalRun: store.Run{RunID: cfg.RunID, State: domain.RunStateCompleted}}, nil
 	}
-	bundle := validRemoteSuiteRunBundle(t)
+	bundle := fixtureRunBundle(t)
 	bundle.ResolvedSnapshot.Agent.Config.Input["execution_profile"] = "ordinary"
 	bundle.ResolvedSnapshot.Agent.Config.Input["codex_version"] = "0.154.0"
 	sourceMS, imageMS := int64(17), int64(29)

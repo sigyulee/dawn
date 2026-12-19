@@ -45,10 +45,6 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return a.runHistory(ctx, args[1:])
 	case "compare":
 		return a.runCompare(ctx, args[1:])
-	case "suite":
-		return a.runSuite(ctx, args[1:])
-	case "update":
-		return a.runUpdate(ctx, args[1:])
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
@@ -89,13 +85,13 @@ Preflight command:
   dawn check
 
 Eval run command:
-  dawn run --suite <path-or-remote> --agent-config <path> --eval <path-to-eval.toml> [options]
+  dawn run --suite <local-path> --agent-config <path> --eval <path-to-eval.toml> [options]
   dawn run --resume-from <run-dir> [options]
-  dawn run --resume-from <run-dir> --suite <path-or-remote> --agent-config <path> --eval <path-to-eval.toml> [options]
+  dawn run --resume-from <run-dir> --suite <local-path> --agent-config <path> --eval <path-to-eval.toml> [options]
 
   Run options:
-    --suite <path-or-remote>      Repeat to combine suites under one concurrency limit
-    --selection <pack-path>       Selection metadata pack path; pair with --set once
+    --suite <local-path>          Repeat to combine suites under one concurrency limit
+    --selection <pack-path>       Local selection pack path, used once with --set
     --set <name>                  Named set from --selection; use repeated --suite selection::... for multiple packs
     --output <path>               Exact output run directory (default ./runs/<run-id>)
     --name <name>                 Run name (default compiled bundle name)
@@ -131,8 +127,6 @@ Run history and objective comparison:
   dawn compare <baseline-run-path> <candidate-run-path>... [--format json|csv]
 
 Other commands:
-  dawn update
-  dawn suite pull --suite <https-git-url|git::https-git-url//subdir>
   dawn init suite --suite <path> [--name <name>]
   dawn init case --suite <suite-path> [--case <case-name>]
   dawn init agent-config --agent-config <path> --definition <path> [--name <name>]

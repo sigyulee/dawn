@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"dawn.local/dawn/cli/internal/compiler"
-	"dawn.local/dawn/cli/internal/remotesuite"
 	"dawn.local/dawn/cli/internal/selections"
 	"dawn.local/dawn/cli/internal/wizard"
 )
@@ -42,15 +41,6 @@ func (s *Session) resolveSuiteInputs(ctx context.Context, request sourceResoluti
 				inputs = append(inputs, compiler.SuiteInput{Path: suite.Path, Git: suite.Git, Selection: &lock, SelectionRoot: materialized.Root})
 				paths = append(paths, suite.Path)
 			}
-			continue
-		}
-		if remotesuite.IsRemoteSuite(source) {
-			resolved, err := remotesuite.Resolve(ctx, remotesuite.ResolveInput{Suite: source, CacheRoot: request.normalized.CacheRoot})
-			if err != nil {
-				return nil, nil, &PathError{Resource: ResourceSuite, RawPath: rawSource, ResolvedPath: source, SuggestedRecovery: RecoveryRetry, Detail: "resolve remote suite", Err: err}
-			}
-			inputs = append(inputs, compiler.SuiteInput{Path: resolved.LocalPath, Git: resolved.SuiteGit})
-			paths = append(paths, resolved.LocalPath)
 			continue
 		}
 		if err := preflightLocalSuite(rawSource, source); err != nil {

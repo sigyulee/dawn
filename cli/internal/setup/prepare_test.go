@@ -124,3 +124,13 @@ func TestInvalidCaseFailsBeforeDockerPreparation(t *testing.T) {
 		t.Fatalf("case validation did not precede Docker: %v", err)
 	}
 }
+
+func TestSetupRejectsNonLocalSuitePaths(t *testing.T) {
+	session, draft := testSession(t)
+	for _, source := range []string{"https://example.invalid/suite", "git::https://example.invalid/repo//suite", "ssh://example.invalid/suite", "selection::https://example.invalid/pack.json#set"} {
+		draft.Suites = []string{source}
+		if _, err := session.normalizeBasics(draft.Basics); err == nil || !strings.Contains(err.Error(), "local") {
+			t.Fatalf("expected local path validation for %q, got %v", source, err)
+		}
+	}
+}

@@ -75,7 +75,7 @@ func (m model) openPicker() (model, tea.Cmd) {
 		return m, loadDockerContextsCmd(m.ctx, m.picker.request, id, m.config.ListDockerContexts)
 	}
 	path, exact := m.effectiveInputValue(id)
-	if mode == pickerSuite && isRemoteSource(path) {
+	if mode == pickerSuite && isSelectionPath(path) {
 		if raw, ok := selectionPackPath(path); ok {
 			path, exact = raw, true
 		} else {

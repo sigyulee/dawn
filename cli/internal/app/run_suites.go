@@ -7,7 +7,6 @@ import (
 
 	"dawn.local/dawn/cli/internal/agentserverembed"
 	"dawn.local/dawn/cli/internal/compiler"
-	"dawn.local/dawn/cli/internal/remotesuite"
 	"dawn.local/dawn/cli/internal/selections"
 	"dawn.local/dawn/runner/runner-core/runbundle"
 	"dawn.local/dawn/runner/runner-local/localexecutor"
@@ -62,14 +61,13 @@ func (a *App) resolveRunSuites(ctx context.Context, selection runSuiteSelection)
 			requiresPrepared = true
 			continue
 		}
-		resolved, err := a.resolveSuiteWithCache(ctx, remotesuite.ResolveInput{Suite: path, CacheRoot: selection.CacheRoot})
-		if err != nil {
-			return resolvedSuiteInput{}, err
+		if selections.IsURL(path) {
+			return resolvedSuiteInput{}, fmt.Errorf("--suite requires a local path")
 		}
 		if i == 0 {
-			first = resolved
+			first.LocalPath = path
 		}
-		inputs = append(inputs, compiler.SuiteInput{Path: resolved.LocalPath, Git: resolved.SuiteGit})
+		inputs = append(inputs, compiler.SuiteInput{Path: path})
 	}
 	if len(inputs) == 1 && !requiresPrepared {
 		return first, nil

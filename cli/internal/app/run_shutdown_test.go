@@ -102,7 +102,7 @@ func TestLocalRunJoinsRealServiceOnEveryMonitorExit(t *testing.T) {
 				return monitor(ctx)
 			}
 			launchPlainControl = func(ctx context.Context, _ plaincontrol.Config) (missioncontrol.Outcome, error) { return monitor(ctx) }
-			bundle := validRemoteSuiteRunBundle(t)
+			bundle := fixtureRunBundle(t)
 			bundle.ResolvedSnapshot.Execution.InstanceTimeoutSecond = 60
 			bundle.ResolvedSnapshot.Execution.SamplesPerCase = 2
 			bundle.ResolvedSnapshot.Instances = runbundle.BuildInstanceSpecs(bundle.ResolvedSnapshot.Cases, 2)

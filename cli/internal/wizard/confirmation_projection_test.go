@@ -109,7 +109,7 @@ func missingHostileCacheConfirmation(t *testing.T) (model, string, string, strin
 	visiblePath := filepath.Join(root, "missing-␛]52;c;confirmation-payload␇-tab␉line␊-target-tail")
 	m := newModel(context.Background(), Config{Defaults: Draft{Basics: Basics{
 		Name: "run", AuthMode: CodexToken, AuthValue: "synthetic-secret",
-		Suites: []string{"https://example.invalid/suite"}, Concurrency: 1, CacheRoot: rawPath,
+		Suites: []string{t.TempDir()}, Concurrency: 1, CacheRoot: rawPath,
 	}}})
 	m, check := m.beginPreparation()
 	if check == nil {

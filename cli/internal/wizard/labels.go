@@ -39,7 +39,7 @@ func (m model) authLabel() string {
 func (m model) help() string {
 	id := m.fields()[m.focus]
 	if strings.HasPrefix(id, "suite") {
-		return "로컬 모음 폴더 또는 HTTPS 주소 · Ctrl+O 선택 · Ctrl+N 추가 · Ctrl+D 삭제"
+		return "평가 모음 폴더나 선택 파일을 지정하세요. Ctrl+O 선택  Ctrl+N 추가  Ctrl+D 삭제"
 	}
 	switch id {
 	case "auth":
